@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Halo! Ada pesan buat kamu ✉️</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="model.css">
+
+<style>
+  /* ═══ ANIMASI & CUSTOM STYLES ═══ */
+  @keyframes bounce-soft {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .animate-bounce-soft { animation: bounce-soft 2s infinite ease-in-out; }
+  
+  .screen {
+    display: none;
+    min-height: 100vh;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 16px;
+  }
+  .screen.active { display: flex; }
+
+  /* Styling kertas surat bergaris */
+  .lined-paper {
+    background-image: linear-gradient(#e5e7eb 1px, transparent 1px);
+    background-size: 100% 2rem;
+    line-height: 2rem;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══ MUTE BTN ═══ -->
+<button id="mute-btn" onclick="toggleMute()" title="Toggle musik">🔊</button>
+
+<!-- ═══ AUDIO ═══ -->
+<audio id="bg-audio" loop preload="none">
+  <source src="audio/TULUS - Hati-Hati di Jalan Official Lyric Video.mp3" type="audio/mpeg"/>
+</audio>
+
+<!-- ═══ CLUE MODAL ═══ -->
+<div id="clue-overlay" onclick="closeClue(event)">
+  <div id="clue-box">
+    <div class="clue-hint" id="clue-hint-text">
+      "cluenya: tahun ketemunya kita" 😊
+    </div>
+    <button class="btn btn-primary" style="margin: 0 auto;" onclick="closeClue(null)">Oke, aku coba! 🔓</button>
+  </div>
+</div>
+
+<!-- ═══ APP WRAPPER ═══ -->
+<div id="app">
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 1 — GATE / PIN
+═══════════════════════════════════════════════════ -->
+<div id="s1" class="screen active">
+  <div class="card">
+
+    <!-- AVATAR -->
+    <div style="text-align:center;margin-bottom:18px;">
+      <div class="avatar-wrap">
+        <img
+          class="avatar-ring"
+          src="img/IMG-20260401-WA0015.jpg"
+          alt="Foto"
+          onerror="this.src='https://ui-avatars.com/api/?name=Hi&background=E8956D&color=fff&size=160'"
+        />
+      </div>
+    </div>
+
+    <h1 class="display" style="font-size:1.55rem;text-align:center;margin-bottom:6px;">
+      Hai! Auyuuuun KOCAK &lt;3
+    </h1>
+    <p class="sub" style="text-align:center;margin-bottom:4px;">
+      Masukkan PIN untuk melanjutkan:~
+    </p>
+
+    <!-- PIN ROW -->
+    <div class="pin-row" id="pin-row">
+      <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="0"/>
+      <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="1"/>
+      <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="2"/>
+      <input class="pin-box" maxlength="1" inputmode="numeric" pattern="[0-9]" data-idx="3"/>
+    </div>
+
+    <p id="pin-err" style="font-size:.8rem;color:var(--terra);text-align:center;min-height:18px;margin-bottom:12px;font-weight:600;"></p>
+
+    <button class="btn btn-primary btn-full" onclick="checkPin()">Open Me</button>
+
+    <!-- CLUE LINK -->
+    <div style="text-align:center;margin-top:14px;">
+      <button class="clue-link" onclick="openClue()">Need a clue? 🤔</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 2 — MINI GAME
+═══════════════════════════════════════════════════ -->
+<div id="s2" class="screen">
+  <div class="card">
+    <div style="text-align:center;">
+      <span class="badge">🎮 MINI GAME</span>
+      <h2 class="display" style="font-size:1.38rem;margin:14px 0 6px;">
+        KM Main bentar yyy biar gak sepaneng
+      </h2>
+      <p class="sub" style="margin-bottom:10px;">Tangkap (klik) hati ini <strong>3 kali buat lanjut</strong></p>
+
+      <!-- score pips -->
+      <div class="score-pips">
+        <span class="pip" id="pip0">🤍</span>
+        <span class="pip" id="pip1">🤍</span>
+        <span class="pip" id="pip2">🤍</span>
+      </div>
+      <p id="game-msg" style="font-size:.82rem;color:var(--brown-l);min-height:18px;margin-bottom:4px;">Tap hatinya!</p>
+    </div>
+
+    <!-- game canvas -->
+    <div class="game-box" id="game-area">
+      <span
+        class="heart-tgt"
+        id="heart-tgt"
+        onclick="catchHeart(event)"
+        style="left:calc(50% - 20px);top:calc(50% - 20px);"
+      >🧡</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 3 — ENVELOPE
+═══════════════════════════════════════════════════ -->
+<div id="s3" class="screen transition-all duration-700">
+    <div id="envelope-container" class="text-center cursor-pointer flex flex-col items-center" onclick="handleEnvelopeClick()">
+        
+        <!-- Bubble Text -->
+        <div class="bg-white px-6 py-2 rounded-2xl shadow-sm border-2 border-dashed border-gray-300 mb-6 relative animate-bounce-soft">
+            <p id="env-text" class="font-display text-lg font-semibold text-amber-800" style="font-family: 'Quicksand', sans-serif;">Ada surat buat kamu. Klik amplopnya!</p>
+            <div class="absolute -bottom-2 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-white border-b-2 border-r-2 border-dashed border-gray-300 rotate-45"></div>
+        </div>
+
+        <!-- Envelope SVG Graphic -->
+        <div id="envelope-gfx" class="relative w-48 h-32 mt-4 transition-all duration-500">
+            <!-- Amplop Tertutup -->
+            <svg id="env-closed" class="w-full h-full drop-shadow-xl" viewBox="0 0 200 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="5" y="5" width="190" height="120" fill="#f9dada" stroke="#333" stroke-width="4"/>
+                <path d="M5 5L100 70L195 5" stroke="#333" stroke-width="4" fill="#f9dada"/>
+                <!-- Segel Hitam -->
+                <circle cx="100" cy="65" r="15" fill="#333"/>
+                <path d="M95 62C95 62 92 58 89 59C86 60 86 65 91 69C95 72 100 77 100 77C100 77 105 72 109 69C114 65 114 60 111 59C108 58 105 62 105 62L100 68L95 62Z" fill="#f9dada"/>
+            </svg>
+
+            <!-- Amplop Terbuka (Awalnya Hidden) -->
+            <div id="env-opened" class="absolute inset-0 hidden">
+                <!-- Kertas Keluar -->
+                <div class="absolute w-40 h-24 bg-white border-2 border-gray-800 left-4 -top-10 shadow-md flex items-center justify-center -rotate-2">
+                    <span class="font-display font-bold text-amber-900 text-xl" style="font-family: 'Fredoka', sans-serif;">You're invited</span>
+                </div>
+                <!-- Body Amplop Bawah -->
+                <svg class="absolute bottom-0 w-full drop-shadow-xl" viewBox="0 0 200 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M5 100V0L100 65L195 0V100H5Z" fill="#f9dada" stroke="#333" stroke-width="4"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 4 — LETTER (MENGGUNAKAN DESAIN BUKU TULIS PILIHANMU)
+═══════════════════════════════════════════════════ -->
+<div id="s4" class="screen">
+    <div class="w-full max-w-md bg-white rounded-lg shadow-xl p-6 relative overflow-hidden" style="text-align: left;">
+        <!-- Styling buku tulis -->
+        <div class="absolute left-6 top-0 bottom-0 w-px bg-red-300"></div>
+        <div class="absolute left-8 top-0 bottom-0 w-px bg-red-300"></div>
+        
+        <div class="pl-10 lined-paper text-gray-700 text-[15px] font-medium tracking-wide">
+            <p class="mb-4">Halo,</p>
+            <p>Ayun kocag (kata nana), semoga harimu menyenangkan ya. Lewat web kecil ini, aku cuma ingin mengajak kamu untuk meluangkan waktu sebentar, mengobrol santai dengan kepala dingin dan seru-seruan jg boleh gak sihh ya hihi, ajak teh manduttt yaaaa.</p>
+            <br>
+            <p>Kita bisa seru-seruan lagi agar suasananya rileks, santai, atau sekadar berbagi cerita ringan biar tidak ada canggung di antara kita.</p>
+            <br>
+            <p>Tapi aku harap, semua keputusan kamu nanti bisa kamu pikirin pelan-pelan tanpa tekanan. Jangan memaksakan diri. Aku sangat berharap kita bisa ngobrol lagi dengan kepala dingin. Terlepas dari apapun itu, aku menghargai keputusanmu.</p>
+        </div>
+
+        <div class="mt-8 text-right pr-4">
+            <button onclick="goTo('s5')" class="text-white px-6 py-2 rounded-full font-bold font-display hover:opacity-90 transition shadow-md" style="background-color: #d97757;">Lanjut 👉</button>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 5 — PERTANYAAN INTI
+═══════════════════════════════════════════════════ -->
+<div id="s5" class="screen">
+  <div class="card" style="text-align:center;overflow:visible;">
+    <span class="badge" style="margin-bottom:16px;display:inline-block;">PERTANYAAN PENTING</span>
+    <h2 class="display" style="font-size:1.28rem;margin-bottom:10px;line-height:1.38;">
+      Jadi, kamu mau gak meluangkan waktu buat ketemu &amp; ngobrol santai?
+    </h2>
+    <p class="sub" style="margin-bottom:26px;">Santai banget, gak ada agenda berat. Janji! 🌿</p>
+
+    <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+      <button class="btn btn-yes" onclick="doYes()">Ya dehhhh...</button>
+
+      <button
+        id="no-btn"
+        class="btn btn-no"
+        onclick="handleNo(event)"
+        onmouseenter="handleNoHover(event)"
+      >Gak mau ah</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 6 — PILIHAN MAKANAN
+═══════════════════════════════════════════════════ -->
+<div id="s6" class="screen">
+  <div class="card">
+    <div style="text-align:center;margin-bottom:4px;">
+      <span class="badge">🍽️ MENU PILIHAN</span>
+      <h2 class="display" style="font-size:1.35rem;margin:14px 0 6px;">
+        Nanti mau makan / minum apa nih?
+      </h2>
+      <p class="sub">Tak boyeh seblakk yyy nnti diare.</p>
+    </div>
+
+    <div class="food-grid">
+      <div class="food-card" data-food="Kopi / Es Coklat ☕🍫" onclick="pickFood(this)">
+        <div class="food-check">✓</div>
+        <span class="food-emoji">☕</span>
+        <div class="food-name">Kopi / Es Coklat</div>
+        <div class="food-desc">biar adem & moodnya oke</div>
+      </div>
+      <div class="food-card" data-food="Cemilan Manis 🍰🧁" onclick="pickFood(this)">
+        <div class="food-check">✓</div>
+        <span class="food-emoji">🍰</span>
+        <div class="food-name">Cemilan Manis</div>
+        <div class="food-desc">biar seru & gak tegang</div>
+      </div>
+      <div class="food-card" data-food="Makanan Berat 🍜🍛" onclick="pickFood(this)">
+        <div class="food-check">✓</div>
+        <span class="food-emoji">🍜</span>
+        <div class="food-name">Makanan Berat</div>
+        <div class="food-desc">sekalian aja, siapa yang lapar?</div>
+      </div>
+      <div class="food-card" data-food="Bebas / Surprise 🎁" onclick="pickFood(this)">
+        <div class="food-check">✓</div>
+        <span class="food-emoji">🎁</span>
+        <div class="food-name">Bebas / Surprise</div>
+        <div class="food-desc">aku yang siapin! 😄</div>
+      </div>
+    </div>
+
+    <button id="food-next-btn" class="btn btn-primary btn-full" onclick="goToSchedule()" disabled style="opacity:.4;">
+      Lanjut Atur Jadwal 📅
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 7 — FORM JADWAL
+═══════════════════════════════════════════════════ -->
+<div id="s7" class="screen">
+  <div class="card">
+    <div style="text-align:center;margin-bottom:20px;">
+      <span class="badge">📅 ATUR JADWAL</span>
+      <h2 class="display" style="font-size:1.35rem;margin:14px 0 6px;">Kapan &amp; di mana enaknya?</h2>
+      <p class="sub">Kamu yang tentukan, aku yang nyesuaiin ✨</p>
+    </div>
+
+    <div class="f-group">
+      <label class="f-label">📆 Tanggal Ketemu</label>
+      <input type="date" id="f-date" class="f-input"/>
+    </div>
+    <div class="f-group">
+      <label class="f-label">🕐 Jam Berapa?</label>
+      <input type="time" id="f-time" class="f-input"/>
+    </div>
+    <div class="f-group">
+      <label class="f-label">📍 Lokasi / Tempat</label>
+      <input type="text" id="f-loc" class="f-input" placeholder="contoh: Kafe Pojok, Mall XYZ lt.2 ..."/>
+    </div>
+    <div class="f-group">
+      <label class="f-label">💌 Pesan / Syarat tambahan dari kamu:</label>
+      <textarea id="f-note" class="f-textarea" placeholder="Tuliskan pesanmu bebas! (misal: 'jangan telat ya!', 'bayar sendiri-sendiri', dll) 😄"></textarea>
+    </div>
+
+    <button class="btn btn-primary btn-full" onclick="buildReceipt()">Lihat Ringkasan 🎉</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 8 — NOTA RINGKASAN
+═══════════════════════════════════════════════════ -->
+<div id="s8" class="screen">
+  <div class="card">
+    <div style="text-align:center;margin-bottom:16px;">
+      <span class="badge">🎊 YEAY!</span>
+      <h2 class="display" style="font-size:1.35rem;margin:14px 0 6px;">Ini dia nota pertemuannya!</h2>
+      <p class="sub">Simpan atau langsung share ya~ 📤</p>
+    </div>
+
+    <!-- RECEIPT — area ini yang di-screenshot -->
+    <div id="receipt-area">
+      <div class="rcpt-head">
+        <h3>Ingatt Jadwalnya yaa</h3>
+        <p>dibuat dengan ❤️ kecil nan tulus</p>
+      </div>
+      <div class="rcpt-zigzag"></div>
+      <div class="rcpt-body">
+        <div class="rcpt-row">
+          <span class="rcpt-lbl">Acara</span>
+          <span class="rcpt-val">☕ Ngobrol Santai</span>
+        </div>
+        <div class="rcpt-row">
+          <span class="rcpt-lbl">Tanggal</span>
+          <span class="rcpt-val" id="r-date">—</span>
+        </div>
+        <div class="rcpt-row">
+          <span class="rcpt-lbl">Waktu</span>
+          <span class="rcpt-val" id="r-time">—</span>
+        </div>
+        <div class="rcpt-row">
+          <span class="rcpt-lbl">Lokasi</span>
+          <span class="rcpt-val" id="r-loc">—</span>
+        </div>
+        <div class="rcpt-row">
+          <span class="rcpt-lbl">Menu</span>
+          <span class="rcpt-val" id="r-food">—</span>
+        </div>
+        <div class="rcpt-row" id="r-note-row" style="display:none;">
+          <span class="rcpt-lbl">Catatan</span>
+          <span class="rcpt-val" id="r-note" style="font-style:italic;">—</span>
+        </div>
+      </div>
+      <div class="rcpt-foot">
+        "Gak ada yang terlambat buat jadi teman baik lagi." 
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:20px;">
+      <button class="btn btn-primary btn-full" onclick="doScreenshot()">Screenshot Nota</button>
+      <button class="btn btn-wa btn-full" onclick="sendWA()">Kirim ke WhatsApp</button>
+      <button class="btn btn-ghost btn-full" onclick="restartApp()" style="font-size:.82rem;">Mulai Dari Awal</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /#app -->
+
+<div id="no-micro" style="opacity:0;"></div>
+
+<script>
+/* ═══════════════════════════════════════════
+   CONFIG — UBAH NILAI-NILAI DI BAWAH INI
+═══════════════════════════════════════════ */
+
+// PIN YANG BENAR (Bisa diganti sesukamu)
+const CORRECT_PIN = "2023";
+
+// NOMOR WA KAMU (Ganti nomor di bawah ini)
+const WA_NUMBER = "6282219454867";
+
+/* ═══════════════════════════════════════════
+   APP STATE
+═══════════════════════════════════════════ */
+const ST = {
+  audioOk  : false,
+  muted    : false,
+  gameScore: 0,
+  noCount  : 0,
+  noFixed  : false,
+  food     : '',
+  noMicroTimer: null,
+  envState : 0
+};
+
+/* ═══════════════════════════════════════════
+   SCREEN NAVIGATION
+═══════════════════════════════════════════ */
+function goTo(id){
+  const cur = document.querySelector('.screen.active');
+  const nxt = document.getElementById(id);
+  if(!nxt || nxt===cur) return;
+  if(cur){ cur.classList.remove('active'); cur.style.display='none'; }
+  nxt.style.display='flex';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>nxt.classList.add('active')));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ═══════════════════════════════════════════
+   AUDIO
+═══════════════════════════════════════════ */
+const audio = document.getElementById('bg-audio');
+
+function startAudio(){
+  if(ST.audioOk) return;
+  ST.audioOk=true;
+  audio.volume=0;
+  audio.play().catch(()=>{});
+  let v=0;
+  const t=setInterval(()=>{
+    v=Math.min(v+.04,.35);
+    audio.volume=v;
+    if(v>=.35) clearInterval(t);
+  },120);
+}
+
+function toggleMute(){
+  ST.muted=!ST.muted;
+  audio.muted=ST.muted;
+  document.getElementById('mute-btn').textContent=ST.muted?'🔇':'🔊';
+}
+
+/* ═══════════════════════════════════════════
+   SCREEN 1 — PIN LOGIC (PERBAIKAN)
+═══════════════════════════════════════════ */
+(()=>{
+  const boxes=[...document.querySelectorAll('.pin-box')];
+  boxes.forEach((b,i)=>{
+    b.addEventListener('input',()=>{
+      b.value=b.value.replace(/\D/g,'').slice(-1);
+      if(b.value && i<boxes.length-1) boxes[i+1].focus();
+    });
+    b.addEventListener('keydown',e=>{
+      if(e.key==='Backspace' && !b.value && i>0) boxes[i-1].focus();
+      if(e.key==='Enter') checkPin();
+    });
+  });
+})();
+
+function checkPin(){
+  const boxes=[...document.querySelectorAll('.pin-box')];
+  const entered=boxes.map(b=>b.value).join('');
+  const row=document.getElementById('pin-row');
+  const err=document.getElementById('pin-err');
+
+  if(entered.length<4){
+    err.textContent='Isi 4 kotaknya dulu dong~ 😅';
+    row.classList.add('shake');
+    setTimeout(()=>row.classList.remove('shake'),450);
+    setTimeout(()=>err.textContent='',2000);
+    return;
+  }
+
+  if(entered!==CORRECT_PIN){
+    err.textContent='Hmm, kode-nya salah nih. Coba lagi~ 🤔';
+    row.classList.add('shake');
+    setTimeout(()=>row.classList.remove('shake'),450);
+    boxes.forEach(b=>b.value='');
+    boxes[0].focus();
+    setTimeout(()=>err.textContent='',2500);
+    return;
+  }
+
+  err.textContent='';
+  startAudio();
+  spawnConfetti();
+  goTo('s2');
+}
+
+/* ═══════════════════════════════════════════
+   CLUE MODAL LOGIC (PERBAIKAN)
+═══════════════════════════════════════════ */
+function openClue(){
+  document.getElementById('clue-overlay').classList.add('show');
+}
+function closeClue(e){
+  if(e===null || e.target===document.getElementById('clue-overlay')){
+    document.getElementById('clue-overlay').classList.remove('show');
+  }
+}
+
+/* ═══════════════════════════════════════════
+   SCREEN 2 — MINI GAME
+═══════════════════════════════════════════ */
+const gameMsgs=['Hampir! 😆','Bagus! Sekali lagi!','Mantap! Satu lagi!','Wah gesit banget! 🤩','Yeay! Keren! 🎉'];
+
+function catchHeart(e){
+  if(e){ e.stopPropagation(); }
+  ST.gameScore++;
+  const pip=document.getElementById('pip'+(ST.gameScore-1));
+  if(pip){ pip.classList.add('hit'); pip.textContent='🧡'; }
+  document.getElementById('game-msg').textContent=gameMsgs[Math.min(ST.gameScore-1,gameMsgs.length-1)];
+
+  if(ST.gameScore>=3){
+    document.getElementById('game-msg').textContent='🎉 Berhasil! Lanjut yuk~';
+    setTimeout(()=>goTo('s3'),800);
+    return;
+  }
+  moveHeart();
+}
+
+function moveHeart(){
+  const area=document.getElementById('game-area');
+  const h=document.getElementById('heart-tgt');
+  const aw=area.clientWidth-56, ah=area.clientHeight-56;
+  h.style.left=(12+Math.random()*aw)+'px';
+  h.style.top =(8 +Math.random()*ah)+'px';
+}
+
+/* ═══════════════════════════════════════════
+   SCREEN 3 — ENVELOPE SWIPE UP
+═══════════════════════════════════════════ */
+function handleEnvelopeClick() {
+    const closedEnv = document.getElementById('env-closed');
+    const openedEnv = document.getElementById('env-opened');
+    const envText = document.getElementById('env-text');
+    const s3Screen = document.getElementById('s3');
+
+    if(ST.envState === 0) {
+        closedEnv.classList.add('hidden');
+        openedEnv.classList.remove('hidden');
+        envText.innerText = "bentarr yyy ⏳";
+        ST.envState = 1;
+    } else if(ST.envState === 1) {
+        s3Screen.style.transition = 'transform 1s cubic-bezier(0.68, -0.55, 0.265, 1.55), opacity 1s ease';
+        s3Screen.style.transform = 'translateY(-120vh)';
+        s3Screen.style.opacity = '0';
+
+        setTimeout(() => {
+            goTo('s4');
+            setTimeout(() => {
+                s3Screen.style.transition = '';
+                s3Screen.style.transform = '';
+                s3Screen.style.opacity = '';
+                closedEnv.classList.remove('hidden');
+                openedEnv.classList.add('hidden');
+                envText.innerText = "Ada surat buat kamu. Klik amplopnya!";
+                ST.envState = 0;
+            }, 600);
+        }, 800);
+    }
+}
+
+/* ═══════════════════════════════════════════
+   SCREEN 5 — NO BUTTON LOGIC
+═══════════════════════════════════════════ */
+const noTexts=[
+  'Eits gak kena! 😜',
+  'Yakin nih? Pikir lagi~',
+  'Dikit lagi... hampir! 😅',
+  'Wah licin banget! 😤',
+  'Gak boleh nolak, harus mau! 😜',
+];
+
+function jumpNoBtn(){
+  const btn=document.getElementById('no-btn');
+  const vw=Math.min(window.innerWidth,440);
+  const vh=window.innerHeight;
+  const bw=btn.offsetWidth+16;
+  const bh=btn.offsetHeight+16;
+  const rx=10+Math.random()*Math.max(vw-bw-20,40);
+  const ry=60+Math.random()*Math.max(vh-bh-120,60);
+  btn.style.position='fixed';
+  btn.style.left=rx+'px';
+  btn.style.top =ry+'px';
+  btn.style.zIndex='9996';
+}
+
+function showMicro(txt, x, y){
+  const el=document.getElementById('no-micro');
+  el.textContent=txt;
+  el.style.left=(x-60)+'px';
+  el.style.top =(y-40)+'px';
+  el.style.opacity='1';
+  clearTimeout(ST.noMicroTimer);
+  ST.noMicroTimer=setTimeout(()=>el.style.opacity='0',1400);
+}
+
+function handleNoHover(e){
+  if(ST.noFixed||ST.noCount>=4) return;
+  e.preventDefault();
+  jumpNoBtn();
+}
+
+function handleNo(e){
+  e.preventDefault();
+  if(ST.noFixed) return;
+  ST.noCount++;
+  const x=e.clientX||window.innerWidth/2;
+  const y=e.clientY||window.innerHeight/2;
+  showMicro(noTexts[Math.min(ST.noCount-1,noTexts.length-1)],x,y);
+
+  if(ST.noCount>=5){
+    ST.noFixed=true;
+    const btn=document.getElementById('no-btn');
+    btn.style.position='';btn.style.left='';btn.style.top='';btn.style.zIndex='';
+    btn.style.opacity='.5';btn.disabled=true;
+    btn.textContent='😂 Gak bisa nolak deh!';
+    setTimeout(()=>doYes(),1200);
+    return;
+  }
+  jumpNoBtn();
+}
+
+function doYes(){
+  const btn=document.getElementById('no-btn');
+  if(btn){
+    btn.style.position='';btn.style.left='';btn.style.top='';
+    btn.style.zIndex='';btn.style.opacity='1';btn.disabled=false;
+    btn.textContent='🙅 Gak mau ah';
+  }
+  document.getElementById('no-micro').style.opacity='0';
+  spawnConfetti();
+  goTo('s6');
+}
+
+/* ═══════════════════════════════════════════
+   SCREEN 6 — FOOD
+═══════════════════════════════════════════ */
+function pickFood(el){
+  document.querySelectorAll('.food-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  ST.food=el.dataset.food;
+  const nb=document.getElementById('food-next-btn');
+  nb.disabled=false; nb.style.opacity='1';
+}
+function goToSchedule(){
+  if(!ST.food) return;
+  goTo('s7');
+}
+
+/* ═══════════════════════════════════════════
+   SCREEN 7 → 8 — BUILD RECEIPT
+═══════════════════════════════════════════ */
+function fmtDate(v){
+  if(!v) return '(belum diisi)';
+  const d=new Date(v+'T00:00:00');
+  return d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+
+function buildReceipt(){
+  const date=document.getElementById('f-date').value;
+  const time=document.getElementById('f-time').value;
+  const loc =document.getElementById('f-loc').value.trim();
+  const note=document.getElementById('f-note').value.trim();
+
+  document.getElementById('r-date').textContent=fmtDate(date);
+  document.getElementById('r-time').textContent=time||'(belum diisi)';
+  document.getElementById('r-loc' ).textContent=loc ||'(belum diisi)';
+  document.getElementById('r-food').textContent=ST.food||'(belum dipilih)';
+
+  const noteRow=document.getElementById('r-note-row');
+  if(note){
+    document.getElementById('r-note').textContent=note;
+    noteRow.style.display='flex';
+  } else {
+    noteRow.style.display='none';
+  }
+
+  spawnConfetti();
+  goTo('s8');
+}
+
+/* ═══════════════════════════════════════════
+   SCREEN 8 — SCREENSHOT
+═══════════════════════════════════════════ */
+async function doScreenshot(){
+  const el=document.getElementById('receipt-area');
+  try{
+    const c=await html2canvas(el,{scale:2.5,backgroundColor:'#FFFDF9',useCORS:true,logging:false});
+    const a=document.createElement('a');
+    a.download='nota-pertemuan-santai.png';
+    a.href=c.toDataURL('image/png');
+    a.click();
+    spawnConfetti();
+  } catch(err){
+    alert('Screenshot gagal. Coba di browser lain ya~ 😅');
+    console.error(err);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   SCREEN 8 — WHATSAPP
+═══════════════════════════════════════════ */
+function sendWA(){
+  const date =document.getElementById('r-date').textContent;
+  const time =document.getElementById('r-time').textContent;
+  const loc  =document.getElementById('r-loc' ).textContent;
+  const food =document.getElementById('r-food').textContent;
+  const note =document.getElementById('r-note').textContent;
+  const hasNote=document.getElementById('r-note-row').style.display!=='none';
+
+  let txt=
+`🧾 *NOTA PERTEMUAN SANTAI* 🧾
+━━━━━━━━━━━━━━━━━━━━
+📌 *Acara*    : Ngobrol Santai ☕
+📅 *Tanggal* : ${date}
+🕐 *Waktu*    : ${time}
+📍 *Lokasi*  : ${loc}
+🍽️ *Menu*     : ${food}`;
+  if(hasNote) txt+=`\n💌 *Catatan* : ${note}`;
+  txt+=
+`\n━━━━━━━━━━━━━━━━━━━━
+_"Gak ada yang terlambat buat jadi teman baik lagi." 🌱_
+
+Aku tunggu konfirmasinya ya! 😊`;
+
+  window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(txt)}`,'_blank');
+}
+
+/* ═══════════════════════════════════════════
+   CONFETTI
+═══════════════════════════════════════════ */
+const CE=['🧡','✨','🎉','🌿','☕','🎊','🌸','💛'];
+function spawnConfetti(){
+  for(let i=0;i<10;i++){
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='confetti-piece';
+      el.textContent=CE[Math.floor(Math.random()*CE.length)];
+      el.style.left=(5+Math.random()*90)+'vw';
+      el.style.top =(5+Math.random()*30)+'vh';
+      el.style.animationDelay=(Math.random()*.5)+'s';
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),1500);
+    },i*55);
+  }
+}
+
+/* ═══════════════════════════════════════════
+   RESTART
+═══════════════════════════════════════════ */
+function restartApp(){
+  ST.audioOk=false; ST.gameScore=0; ST.noCount=0; ST.noFixed=false; ST.food=''; ST.envState=0;
+
+  document.querySelectorAll('.pin-box').forEach(b=>b.value='');
+  document.getElementById('pin-err').textContent='';
+  [0,1,2].forEach(i=>{
+    const p=document.getElementById('pip'+i);
+    p.classList.remove('hit');p.textContent='🤍';
+  });
+  document.getElementById('game-msg').textContent='Tap hatinya!';
+  const h=document.getElementById('heart-tgt');
+  h.style.left='calc(50% - 20px)';h.style.top='calc(50% - 20px)';
+
+  const nb=document.getElementById('no-btn');
+  nb.textContent='🙅 Gak mau ah';nb.disabled=false;
+  nb.style.cssText='';
+
+  document.querySelectorAll('.food-card').forEach(c=>c.classList.remove('selected'));
+  const fn=document.getElementById('food-next-btn');
+  fn.disabled=true;fn.style.opacity='.4';
+
+  ['f-date','f-time','f-loc','f-note'].forEach(id=>document.getElementById(id).value='');
+
+  audio.pause();audio.currentTime=0;
+
+  goTo('s1');
+}
+
+/* ═══════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════ */
+document.querySelectorAll('.screen').forEach(s=>{
+  if(!s.classList.contains('active')) s.style.display='none';
+});
+</script>
+</body>
+</html>
